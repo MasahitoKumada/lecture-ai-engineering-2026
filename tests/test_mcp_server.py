@@ -19,6 +19,7 @@ from app.mcp_agent import (
 )
 
 GLOSSARY_TOOL = "glossary_search_glossary"  # 設定ファイルのサーバー名 "glossary" が前に付く
+QUIZ_TOOL = "glossary_make_quiz"
 
 
 def _glossary_only_config(tmp_path):
@@ -42,6 +43,25 @@ def test_glossary_server_exposes_search_tool(tmp_path):
 
     offered = {t.name for t in model.last_model_request_parameters.function_tools}
     assert GLOSSARY_TOOL in offered  # 宿題でツールを足しても壊れないよう「含む」で判定
+
+
+def test_glossary_server_exposes_make_quiz_tool(tmp_path):
+    model = TestModel(call_tools=[])
+    build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("ツール一覧", model=model)
+
+    offered = {t.name for t in model.last_model_request_parameters.function_tools}
+    assert QUIZ_TOOL in offered
+
+
+def test_make_quiz_result_comes_back_through_mcp(tmp_path):
+    model = TestModel(call_tools=[QUIZ_TOOL])
+    result = build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("第2回のクイズを作って", model=model)
+
+    calls = [p for p in _parts(result, ToolCallPart)]
+    assert calls and calls[0].tool_name == QUIZ_TOOL
+    returns = _parts(result, ToolReturnPart)
+    assert returns and returns[0].tool_name == QUIZ_TOOL
+    assert str(returns[0].content).strip()
 
 
 def test_glossary_result_comes_back_through_mcp(tmp_path):

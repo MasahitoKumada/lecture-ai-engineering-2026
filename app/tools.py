@@ -81,6 +81,58 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def make_quiz(lecture: int) -> str:
+    """指定した回の講義要点から、最大3問の〇×クイズを作る。
+
+    lecture は存在する講義回を1始まりの整数で指定する。
+    """
+    path = DATA_DIR / "lectures" / f"{lecture:02d}.md"
+    if not path.exists():
+        available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
+        return f"第{lecture}回のクイズは作れません。用意されている回: {', '.join(available)}"
+
+    summary = path.read_text(encoding="utf-8")
+    lines = summary.splitlines()
+    title = next((line.removeprefix("# ").strip() for line in lines if line.startswith("# ")), f"第{lecture}回")
+
+    points = []
+    in_key_points = False
+    for line in lines:
+        if line.startswith("## 要点"):
+            in_key_points = True
+            continue
+        if in_key_points and line.startswith("## "):
+            break
+        if in_key_points:
+            line = line.strip()
+            if line.startswith(tuple(f"{i}. " for i in range(1, 10))):
+                point = line.split(". ", 1)[1]
+                point = point.replace("**", "")
+                points.append(point)
+
+    questions = [
+        {
+            "question": f"{point}",
+            "options": ["正しい", "誤り"],
+            "answer": "正しい",
+        }
+        for point in points[:3]
+    ]
+    if not questions:
+        questions = [
+            {
+                "question": f"{title}は講義で扱われるテーマですか？",
+                "options": ["正しい", "誤り"],
+                "answer": "正しい",
+            }
+        ]
+
+    return json.dumps(
+        {"lecture": lecture, "title": title, "questions": questions},
+        ensure_ascii=False,
+    )
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 
