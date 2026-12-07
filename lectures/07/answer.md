@@ -4,20 +4,34 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
-
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + filename         = "./.build/chat_lambda.zip"
+      + function_name    = "simplechat-chat"
+      + handler          = "index.lambda_handler"
+      + memory_size      = 128
+      + runtime          = "python3.14"
+      + timeout          = 30
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`：`E3VNAU25DAFCLR`
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：ログイン後の会話を送っていないため、この時点では該当ログなし。
 
 ```text
-
+該当なし（認証なしのAPI呼び出しは401で、Lambdaは呼ばれなかった）
 ```
 
 - 気づき・疑問：
@@ -26,11 +40,11 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- どこまで進んだか：基礎（デプロイと初期動作確認まで）
+- やったこと：`lec07`ブランチを作成し、TerraformとAWS CLIを導入した。AWS SSOでログインして実行アカウントを確認し、Bedrock Nova Liteの疎通を確認した。state用S3バケットとTerraform設定を作成し、画面をビルドした。Terraformのplanで追加のみであることを確認してapplyし、36リソースを作成した。認証なしのAPI呼び出しが401になることも確認した。
+- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：ログイン前の動作として、認証なしのチャットAPIは`HTTP/2 401`を返した。作成構成にはCloudFront、S3、Cognito、API Gateway、Lambda、CloudWatch Logs、IAMが含まれる。招待メールによるブラウザログインとトークン付き会話、トークン数を使った月額試算は提出期限までに完了できなかった。
+- AI ツールを使った箇所と、自分で確かめた範囲：環境構築、Terraformコマンド、解答記録を進めるためにAIツールを使った。AWSアカウント、Bedrock疎通、stateバケット、plan件数、主要リソース、401は自分でも表示内容を確認した。
+- 気づき・疑問：AWS SSOのデバイス認証、リージョンとプロファイル名、Terraform stateの保存先が設定で分かれていることを確認できた。ブラウザログイン後にLambdaログからトークン数と実行時間を記録する必要がある。
 
 ### 実装 の記録
 
