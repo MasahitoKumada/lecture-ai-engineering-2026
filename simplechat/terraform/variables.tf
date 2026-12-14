@@ -52,6 +52,23 @@ variable "model_id" {
   default     = "us.amazon.nova-lite-v1:0"
 }
 
+variable "stable_version" {
+  description = "エイリアス live が主に指すバージョン（Blue）。null のときは最新のバージョン"
+  type        = string
+  default     = null
+}
+
+variable "canary_weight" {
+  description = "最新のバージョン（Green）に振り分ける割合（0 以上 1 未満）"
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.canary_weight >= 0 && var.canary_weight < 1
+    error_message = "canary_weight は 0 以上 1 未満にしてください。"
+  }
+}
+
 # 第 7 回の授業のための一時的な仕組み。最終課題などでは利用不可。
 # 共有のロールは宿題提出期限のあとに消える。
 variable "shared_bedrock_role_arn" {
